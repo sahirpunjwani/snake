@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Cyber Snake - Perfect Center Edition</title>
+    <style>
+        :root {
+            --bg-color: #0a0e1a;
+            --menu-bg: #151f38;
+            --setting-row-bg: #1c2a4a;
+            --active-glow: #00ffc8;
+            --neon-blue: #00a8ff;
+            --text-main: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 15px;
+            background-color: var(--bg-color);
+            background: radial-gradient(circle at center, #162447 0%, #060913 100%);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .menu-wrapper {
+            width: 100%;
+            max-width: 550px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* HEADER CONTAINER - REMOVED ALL EXTRA SPACE ON LEFT */
+        .header-card {
+            background: var(--menu-bg);
+            border: 1px solid rgba(0, 168, 255, 0.2);
+            border-radius: 18px;
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        #logoCanvas {
+            width: 110px;
+            height: 110px;
+            display: block;
+            position: relative;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 12px rgba(0, 168, 255, 0.4));
+            /* NO margin on left or right - gap handles spacing */
+            margin: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(0, 168, 255, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            line-height: 1.1;
+            text-align: left;
+        }
+
+        /* SETTINGS OPTIONS GRID */
+        #menu-container {
+            background: var(--menu-bg);
+            border: 1px solid rgba(0, 168, 255, 0.2);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .menu-row {
+            background: var(--setting-row-bg);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .menu-row h3 {
+            margin: 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #a4bdf2;
+            min-width: 80px;
+        }
+
+        .items-container {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 4px 2px;
+            flex-grow: 1;
+            scrollbar-width: none;
+        }
+        .items-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .btn-opt {
+            background: #111a30;
+            border: 2px solid rgba(0, 168, 255, 0.1);
+            color: #fff;
+            min-width: 54px;
+            height: 54px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+
+        .btn-opt .icon {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+        }
+
+        .btn-opt:hover {
+            transform: translateY(-2px);
+            background: #182647;
+            border-color: var(--neon-blue);
+        }
+
+        .btn-opt.active {
+            background: #092542;
+            border-color: var(--active-glow);
+            box-shadow: 0 0 14px rgba(0, 255, 200, 0.4);
+        }
+
+        #btn-start {
+            background: linear-gradient(180deg, #00bcff 0%, #0077c7 100%);
+            border: none;
+            color: white;
+            padding: 16px;
+            font-size: 1.3rem;
+            font-weight: 900;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            box-shadow: 0 5px 0 #004c80, 0 10px 20px rgba(0,0,0,0.4);
+            margin-top: 5px;
+        }
+
+        /* CORE VIEWPORT WRAPPERS */
+        #game-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        #score-board {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #fff;
+            font-weight: bold;
+            background: #151f38;
+            border: 1px solid rgba(0, 168, 255, 0.2);
+            padding: 8px 24px;
+            border-radius: 12px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 600 / 500;
+            background-color: #060913;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 168, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        #dpad-container {
+            display: none;
+            width: 160px;
+            height: 160px;
+            margin-top: 15px;
+            position: relative;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: #1c2a4a;
+            border: 2px solid var(--neon-blue);
+            color: #fff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .dpad-btn:active {
+            background: var(--active-glow);
+            color: #000;
+            border-color: var(--active-glow);
+        }
+        #dpad-up    { top: 0; left: 55px; }
+        #dpad-down  { bottom: 0; left: 55px; }
+        #dpad-left  { top: 55px; left: 0; }
+        #dpad-right { top: 55px; right: 0; }
+        
+        #btn-menu-back {
+            margin-top: 12px;
+            background: rgba(0, 168, 255, 0.1);
+            border: 1px solid rgba(0, 168, 255, 0.3);
+            color: #fff;
+            padding: 8px 22px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 1.8rem; }
+            #logoCanvas { width: 85px; height: 85px; }
+            .header-card { padding: 12px 15px; gap: 12px; }
+        }
+
+        @media (pointer: coarse) {
+            #dpad-container { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="menu-wrapper" id="main-menu">
+        
+        <div class="header-card">
+            <canvas id="logoCanvas" width="110" height="110"></canvas>
+            <h1>3D Cyber<br>Snake</h1>
+        </div>
+
+        <div id="menu-container">
+            <div class="menu-row">
+                <h3>🎮 Mode</h3>
+                <div class="items-container">
+                    <button class="btn-opt active" data-type="mode" data-value="classic"><span class="icon">🍎</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="wall"><span class="icon">🚧</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="portal"><span class="icon">🌀</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="cheese"><span class="icon">🧀</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="twin"><span class="icon">👥</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="winged"><span class="icon">💸</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="shield"><span class="icon">🛡️</span></button>
+                    <button class="btn-opt" data-type="mode" data-value="peace"><span class="icon">🕊️</span></button>
+                </div>
+            </div>
+
+            <div class="menu-row">
+                <h3>⚡ Speed</h3>
+                <div class="items-container">
+                    <button class="btn-opt" data-type="speed" data-value="slow"><span class="icon">🐢</span></button>
+                    <button class="btn-opt active" data-type="speed" data-value="normal"><span class="icon">🏃</span></button>
+                    <button class="btn-opt" data-type="speed" data-value="fast"><span class="icon">⚡</span></button>
+                </div>
+            </div>
+
+            <div class="menu-row">
+                <h3>🗺️ Size</h3>
+                <div class="items-container">
+                    <button class="btn-opt" data-type="size" data-value="small"><span class="icon">📱</span></button>
+                    <button class="btn-opt active" data-type="size" data-value="medium"><span class="icon">📺</span></button>
+                    <button class="btn-opt" data-type="size" data-value="large"><span class="icon">🗺️</span></button>
+                </div>
+            </div>
+
+            <button id="btn-start">Play Game</button>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div id="score-board">
+            <div>Score: <span id="score">0</span></div>
+            <div id="mode-badge" style="color: var(--active-glow);">CLASSIC</div>
+        </div>
+        
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="600" height="500"></canvas>
+        </div>
+
+        <div id="dpad-container">
+            <div class="dpad-btn" id="dpad-up">▲</div>
+            <div class="dpad-btn" id="dpad-left">◀</div>
+            <div class="dpad-btn" id="dpad-right">▶</div>
+            <div class="dpad-btn" id="dpad-down">▼</div>
+        </div>
+
+        <button id="btn-menu-back">Return to Menu</button>
+    </div>
+
+    <script>
+        // --- MASCOT ENGINE - PERFECTLY CENTERED, NO LEFT EXTRA SPACE ---
+        const logoCanvas = document.getElementById("logoCanvas");
+        const lCtx = logoCanvas.getContext("2d");
+        let rotAngle = 0;
+
+        function drawLogo3DSnake() {
+            lCtx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+            rotAngle += 0.045;
+            
+            // PERFECT HORIZONTAL CENTERING - Snake starts at position 0 with no left gap
+            // The canvas is 110px wide. Snake segments total width ~ 72px, so center it at (110-72)/2 = 19px
+            let startX = 18;  // Perfectly centered horizontally
+            let startY = logoCanvas.height / 2 - 3;
+            
+            let size = 24; 
+            let dX = 9; 
+            let dY = -9;
+
+            // Draw snake segments from tail to head (3 segments + head)
+            for (let i = 3; i >= 0; i--) {
+                let wave = Math.sin(rotAngle + i * 1.1) * 5;
+                
+                // Position each cube with slight wave motion, keeping visual balance
+                let x = startX + (i * 18) + wave;
+                let y = startY + (i * -6);
+                
+                let isHead = (i === 0);
+                let topC = isHead ? "#00ffc8" : "#00a8ff";
+                let sideC = isHead ? "#00cca0" : "#007fd6";
+                let frontC = isHead ? "#009978" : "#005ea1";
+
+                // Front Face
+                lCtx.fillStyle = frontC; 
+                lCtx.fillRect(x, y, size, size);
+                lCtx.strokeStyle = "rgba(0,0,0,0.35)"; 
+                lCtx.lineWidth = 1.5;
+                lCtx.strokeRect(x, y, size, size);
+                
+                // Right Profile Extrusion (3D effect)
+                lCtx.fillStyle = sideC; 
+                lCtx.beginPath();
+                lCtx.moveTo(x + size, y); 
+                lCtx.lineTo(x + size + dX, y + dY);
+                lCtx.lineTo(x + size + dX, y + size + dY); 
+                lCtx.lineTo(x + size, y + size);
+                lCtx.closePath(); 
+                lCtx.fill(); 
+                lCtx.stroke();
+                
+                // Top Cap Extrusion
+                lCtx.fillStyle = topC; 
+                lCtx.beginPath();
+                lCtx.moveTo(x, y); 
+                lCtx.lineTo(x + dX, y + dY);
+                lCtx.lineTo(x + size + dX, y + dY); 
+                lCtx.lineTo(x + size, y);
+                lCtx.closePath(); 
+                lCtx.fill(); 
+                lCtx.stroke();
+            }
+            
+            // Add glowing eye effect on head
+            lCtx.fillStyle = "#ffffff";
+            lCtx.shadowBlur = 0;
+            let headX = startX + (0 * 18) + Math.sin(rotAngle) * 5;
+            let headY = startY + (0 * -6);
+            lCtx.beginPath();
+            lCtx.arc(headX + 18, headY + 8, 3, 0, Math.PI * 2);
+            lCtx.fillStyle = "#fff9c4";
+            lCtx.fill();
+            lCtx.beginPath();
+            lCtx.arc(headX + 6, headY + 8, 3, 0, Math.PI * 2);
+            lCtx.fill();
+            lCtx.fillStyle = "#000000";
+            lCtx.beginPath();
+            lCtx.arc(headX + 17, headY + 7, 1.5, 0, Math.PI * 2);
+            lCtx.fill();
+            lCtx.beginPath();
+            lCtx.arc(headX + 5, headY + 7, 1.5, 0, Math.PI * 2);
+            lCtx.fill();
+            
+            requestAnimationFrame(drawLogo3DSnake);
+        }
+        drawLogo3DSnake();
+
+        // --- RUNTIME APPLICATION ENGINE ---
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+        const modeBadgeEl = document.getElementById("mode-badge");
+        
+        const mainMenu = document.getElementById("main-menu");
+        const gameContainer = document.getElementById("game-container");
+        const btnStart = document.getElementById("btn-start");
+        const btnBack = document.getElementById("btn-menu-back");
+
+        let selectedMode = "classic";
+        let selectedSpeed = "normal";
+        let selectedSize = "medium";
+
+        let GRID_SIZE = 10; let TILE_SIZE = 44; 
+        let DEPTH_X = 12; let DEPTH_Y = -12;
+        let START_X = 0; let START_Y = 0;
+
+        let staticWalls = []; let portals = { p1: null, p2: null }; let cheeseHoles = []; 
+        let wingedFood = { x: 0, y: 0, vx: 0, vy: 0 }; let currentShields = 0;
+
+        let snakes = []; let food = {x: 3, y: 3}; let score = 0; let gameOver = false;
+        let gameSpeedMs = 135; let loopTimeoutToken = null;
+
+        document.querySelectorAll(".btn-opt").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const type = btn.getAttribute("data-type");
+                const value = btn.getAttribute("data-value");
+                document.querySelectorAll(`.btn-opt[data-type="${type}"]`).forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+
+                if (type === "mode") selectedMode = value;
+                if (type === "speed") selectedSpeed = value;
+                if (type === "size") selectedSize = value;
+            });
+        });
+
+        btnStart.addEventListener("click", () => {
+            mainMenu.style.display = "none";
+            gameContainer.style.display = "flex";
+            modeBadgeEl.innerText = selectedMode.toUpperCase();
+            initGameConfig();
+        });
+
+        btnBack.addEventListener("click", () => {
+            clearTimeout(loopTimeoutToken);
+            gameContainer.style.display = "none";
+            mainMenu.style.display = "flex";
+        });
+
+        canvas.addEventListener("click", () => { if (gameOver) initGameConfig(); });
+
+        function initGameConfig() {
+            if (selectedSize === "small") { GRID_SIZE = 7; TILE_SIZE = 58; DEPTH_X = 15; DEPTH_Y = -15; } 
+            else if (selectedSize === "medium") { GRID_SIZE = 10; TILE_SIZE = 44; DEPTH_X = 12; DEPTH_Y = -12; } 
+            else if (selectedSize === "large") { GRID_SIZE = 14; TILE_SIZE = 32; DEPTH_X = 9; DEPTH_Y = -9; }
+
+            START_X = (canvas.width - (GRID_SIZE * TILE_SIZE)) / 2 - (DEPTH_X / 2);
+            START_Y = (canvas.height - (GRID_SIZE * TILE_SIZE)) / 2 - (DEPTH_Y / 2);
+
+            if (selectedSpeed === "slow") gameSpeedMs = 220;
+            if (selectedSpeed === "normal") gameSpeedMs = 145;
+            if (selectedSpeed === "fast") gameSpeedMs = 95;
+
+            staticWalls = []; cheeseHoles = []; portals = { p1: null, p2: null };
+            currentShields = (selectedMode === "shield") ? 1 : 0;
+
+            let mid = Math.floor(GRID_SIZE / 2);
+            snakes = [{ body: [{x: mid, y: mid}, {x: mid, y: mid+1}, {x: mid, y: mid+2}], dir: {x: 0, y: -1}, nextDir: {x: 0, y: -1} }];
+
+            if (selectedMode === "twin") {
+                snakes.push({ body: [{x: mid-2, y: mid}, {x: mid-3, y: mid}, {x: mid-4, y: mid}], dir: {x: 1, y: 0}, nextDir: {x: 1, y: 0} });
+            }
+
+            if (selectedMode === "wall") {
+                let count = Math.floor(GRID_SIZE * 0.5);
+                for(let i=0; i<count; i++) {
+                    let wx = Math.floor(Math.random() * (GRID_SIZE-2)) + 1;
+                    let wy = Math.floor(Math.random() * (GRID_SIZE-2)) + 1;
+                    if (wx !== mid && wy !== mid) staticWalls.push({x: wx, y: wy});
+                }
+            }
+
+            score = 0; scoreEl.innerText = score; gameOver = false;
+            generateFood();
+            if (selectedMode === "portal") generatePortals();
+            if (selectedMode === "cheese") generateCheeseHoles();
+
+            if (loopTimeoutToken) clearTimeout(loopTimeoutToken);
+            gameLoop();
+        }
+
+        function generateFood() {
+            while (true) {
+                let fx = Math.floor(Math.random() * GRID_SIZE); let fy = Math.floor(Math.random() * GRID_SIZE);
+                let badOverlap = staticWalls.some(w => w.x === fx && w.y === fy) ||
+                                 cheeseHoles.some(h => h.x === fx && h.y === fy) ||
+                                 snakes.some(s => s.body.some(seg => seg.x === fx && seg.y === fy));
+                if (!badOverlap) {
+                    food = { x: fx, y: fy };
+                    if (selectedMode === "winged") wingedFood = { x: fx, y: fy, vx: Math.random() > 0.5 ? 1 : -1, vy: Math.random() > 0.5 ? 1 : -1 };
+                    break;
+                }
+            }
+        }
+
+        function generatePortals() { portals.p1 = { x: 0, y: 0 }; portals.p2 = { x: GRID_SIZE - 1, y: GRID_SIZE - 1 }; }
+        function generateCheeseHoles() {
+            cheeseHoles = []; let count = Math.floor(GRID_SIZE * 0.6);
+            for (let i = 0; i < count; i++) cheeseHoles.push({ x: Math.floor(Math.random() * GRID_SIZE), y: Math.floor(Math.random() * GRID_SIZE) });
+        }
+
+        function draw3DBlock(gridX, gridY, topColor, sideColor, frontColor) {
+            let x = START_X + gridX * TILE_SIZE; let y = START_Y + gridY * TILE_SIZE;
+            ctx.fillStyle = frontColor; ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = sideColor; ctx.beginPath(); ctx.moveTo(x + TILE_SIZE, y); ctx.lineTo(x + TILE_SIZE + DEPTH_X, y + DEPTH_Y); ctx.lineTo(x + TILE_SIZE + DEPTH_X, y + TILE_SIZE + DEPTH_Y); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = topColor; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + DEPTH_X, y + DEPTH_Y); ctx.lineTo(x + TILE_SIZE + DEPTH_X, y + DEPTH_Y); ctx.lineTo(x + TILE_SIZE, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        function update() {
+            if (gameOver) return;
+            if (selectedMode === "winged" && Math.random() < 0.3) {
+                let nx = wingedFood.x + wingedFood.vx; let ny = wingedFood.y + wingedFood.vy;
+                if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) { wingedFood.x = nx; food = { x: nx, y: ny }; } 
+                else { wingedFood.vx *= -1; wingedFood.vy *= -1; }
+            }
+
+            for (let sIdx = 0; sIdx < snakes.length; sIdx++) {
+                let s = snakes[sIdx]; s.dir = s.nextDir;
+                let head = { x: s.body[0].x + s.dir.x, y: s.body[0].y + s.dir.y };
+
+                if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+                    if (selectedMode === "peace") { head.x = (head.x + GRID_SIZE) % GRID_SIZE; head.y = (head.y + GRID_SIZE) % GRID_SIZE; } 
+                    else if (currentShields > 0) { currentShields--; continue; } 
+                    else { gameOver = true; return; }
+                }
+
+                if (selectedMode === "cheese" && cheeseHoles.some(h => h.x === head.x && h.y === head.y)) {} 
+                else {
+                    if (selectedMode === "wall" && staticWalls.some(w => w.x === head.x && w.y === head.y)) {
+                        if (currentShields > 0) { currentShields--; continue; } else { gameOver = true; return; }
+                    }
+                    if (selectedMode !== "peace") {
+                        if (snakes.some(os => os.body.some(seg => seg.x === head.x && seg.y === head.y))) {
+                            if (currentShields > 0) { currentShields--; continue; } else { gameOver = true; return; }
+                        }
+                    }
+                }
+
+                if (selectedMode === "portal") {
+                    if (head.x === portals.p1.x && head.y === portals.p1.y) head = { x: portals.p2.x, y: portals.p2.y };
+                    else if (head.x === portals.p2.x && head.y === portals.p2.y) head = { x: portals.p1.x, y: portals.p1.y };
+                }
+
+                s.body.unshift(head);
+                if (head.x === food.x && head.y === food.y) {
+                    score += 10; scoreEl.innerText = score;
+                    if (selectedMode === "shield") currentShields = 1;
+                    generateFood();
+                    if (selectedMode === "cheese") generateCheeseHoles();
+                } else { s.body.pop(); }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let x = 0; x < GRID_SIZE; x++) {
+                for (let y = 0; y < GRID_SIZE; y++) {
+                    let sX = START_X + x * TILE_SIZE; let sY = START_Y + y * TILE_SIZE;
+                    if (selectedMode === "cheese" && cheeseHoles.some(h => h.x === x && h.y === y)) ctx.fillStyle = "#03050a";
+                    else ctx.fillStyle = (x + y) % 2 === 0 ? "#10182e" : "#0d1324";
+                    ctx.fillRect(sX, sY, TILE_SIZE, TILE_SIZE);
+                    ctx.strokeStyle = "#1a2647"; ctx.strokeRect(sX, sY, TILE_SIZE, TILE_SIZE);
+                }
+            }
+
+            if (selectedMode === "wall") staticWalls.forEach(w => draw3DBlock(w.x, w.y, "#5e779d", "#3d5273", "#24344d"));
+            if (selectedMode === "portal") { draw3DBlock(portals.p1.x, portals.p1.y, "#c5a3ff", "#9966ff", "#7333ff"); draw3DBlock(portals.p2.x, portals.p2.y, "#a3f3ff", "#33d6ff", "#00a3cc"); }
+
+            let fTop = (selectedMode === "winged") ? "#ffca85" : "#ff6172";
+            let fFront = (selectedMode === "winged") ? "#e69529" : "#e62239";
+            draw3DBlock(food.x, food.y, fTop, fFront, fFront);
+
+            snakes.forEach((s, idx) => {
+                for (let i = s.body.length - 1; i >= 0; i--) {
+                    let seg = s.body[i]; let isHead = (i === 0);
+                    let tCol = isHead ? "#00ffc8" : "#00a8ff"; let sCol = isHead ? "#00cca0" : "#007fd6"; let fCol = isHead ? "#009978" : "#005ea1";
+                    if (idx === 1) { tCol = isHead ? "#ff94ab" : "#ff5277"; sCol = isHead ? "#d94162" : "#cc1f47"; fCol = isHead ? "#b31d3d" : "#990f2b"; }
+                    if (currentShields > 0) tCol = "#fff45c";
+                    draw3DBlock(seg.x, seg.y, tCol, sCol, fCol);
+                }
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = "rgba(6,9,19,0.85)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#ff4757"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SIMULATION TERMINATED", canvas.width / 2, canvas.height / 2 - 10);
+                ctx.fillStyle = "#fff"; ctx.font = "14px sans-serif"; ctx.fillText("Tap Screen or D-Pad to Reboot", canvas.width / 2, canvas.height / 2 + 25);
+            }
+        }
+
+        function gameLoop() { update(); draw(); loopTimeoutToken = setTimeout(gameLoop, gameSpeedMs); }
+
+        function handleInput(dir) {
+            let s1 = snakes[0]; if (!s1 || gameOver) return;
+            if (dir === "up" && s1.dir.y !== 1) s1.nextDir = { x: 0, y: -1 };
+            if (dir === "down" && s1.dir.y !== -1) s1.nextDir = { x: 0, y: 1 };
+            if (dir === "left" && s1.dir.x !== 1) s1.nextDir = { x: -1, y: 0 };
+            if (dir === "right" && s1.dir.x !== -1) s1.nextDir = { x: 1, y: 0 };
+        }
+
+        window.addEventListener("keydown", e => {
+            switch(e.key.toLowerCase()) {
+                case "arrowup": case "w": handleInput("up"); break;
+                case "arrowdown": case "s": handleInput("down"); break;
+                case "arrowleft": case "a": handleInput("left"); break;
+                case "arrowright": case "d": handleInput("right"); break;
+                case "escape": clearTimeout(loopTimeoutToken); gameContainer.style.display = "none"; mainMenu.style.display = "flex"; break;
+                case " ": if (gameOver) initGameConfig(); break;
+            }
+        });
+
+        document.getElementById("dpad-up").addEventListener("touchstart", (e) => { e.preventDefault(); handleInput("up"); });
+        document.getElementById("dpad-down").addEventListener("touchstart", (e) => { e.preventDefault(); handleInput("down"); });
+        document.getElementById("dpad-left").addEventListener("touchstart", (e) => { e.preventDefault(); handleInput("left"); });
+        document.getElementById("dpad-right").addEventListener("touchstart", (e) => { e.preventDefault(); handleInput("right"); });
+    </script>
+</body>
+</html>
